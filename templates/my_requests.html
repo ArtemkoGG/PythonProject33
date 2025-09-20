@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <title>RepairHub - Мої заявки</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script>
+    // Перевіряємо токен при завантаженні сторінки
+    document.addEventListener('DOMContentLoaded', function() {
+        const token = localStorage.getItem('access_token');
+
+        if (token) {
+            // Якщо токен є, завантажуємо заявки
+            loadMyRequests();
+        } else {
+            // Якщо токена немає, показуємо інформаційний екран
+            showGuestView();
+        }
+    });
+
+    async function loadMyRequests() {
+        const token = localStorage.getItem('access_token');
+
+        try {
+            console.log('Відправляємо запит з токеном:', token);
+
+            const response = await fetch('/users/account/repair_requests/my', {
+                method: 'GET',
+                headers: {
+                    'Authorization': `Bearer ${token}`
+                }
+            });
+
+            console.log('Статус відповіді:', response.status);
+
+            if (response.ok) {
+                const requests = await response.json();
+                console.log('Отримані заявки:', requests);
+                displayRequests(requests);
+            } else if (response.status === 401) {
+                alert('Сесія закінчилась. Увійдіть знову або перегляньте сторінку як гість.');
+                localStorage.removeItem('access_token');
+                showGuestView();
+            } else {
+                alert('Помилка завантаження заявок: ' + response.status);
+                showGuestView();
+            }
+        } catch (error) {
+            console.error('Помилка:', error);
+            showGuestView();
+        }
+    }
+
+    function showGuestView() {
+        const container = document.getElementById('requests-container');
+        container.innerHTML = `
+            <div class="text-center py-4">
+                <h5>🔍 Перегляд без авторизації</h5>
+                <p class="mb-3">Увійдіть в систему, щоб переглянути свої заявки на ремонт, або створіть новий обліковий запис.</p>
+                <div class="d-flex justify-content-center gap-2">
+                    <a href="/auth/login" class="btn btn-primary">Увійти</a>
+                    <a href="/auth/register" class="btn btn-outline-primary">Зареєструватися</a>
+                </div>
+                <div class="mt-4 p-3 border rounded bg-white">
+                    <h6>📋 Переваги облікового запису:</h6>
+                    <ul class="text-start list-group list-group-flush">
+                        <li class="list-group-item border-0 p-1">• Створюйте та відстежуйте заявки на ремонт</li>
+                        <li class="list-group-item border-0 p-1">• Отримуйте сповіщення про статус ремонту</li>
+                        <li class="list-group-item border-0 p-1">• Зберігайте історію всіх звернень</li>
+                    </ul>
+                </div>
+            </div>
+        `;
+    }
+
+    function displayRequests(requests) {
+        const container = document.getElementById('requests-container');
+
+        if (requests.length === 0) {
+            container.innerHTML = `
+                <div class="text-center py-4">
+                    <h5>📭 У вас ще немає заявок</h5>
+                    <p>Створіть першу заявку на ремонт</p>
+                    <a href="/requests/new" class="btn btn-primary">Створити заявку</a>
+                </div>
+            `;
+            return;
+        }
+
+        container.innerHTML = requests.map(request => `
+            <div class="card mb-3">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <h5 class="card-title">Заявка #${request.id}</h5>
+                            <p class="card-text">${request.description}</p>
+                            <span class="badge bg-${getStatusColor(request.status)}">${request.status}</span>
+                        </div>
+                        <div class="text-end">
+                            <small class="text-muted">Створено: ${new Date(request.created_at).toLocaleDateString()}</small>
+                        </div>
+                    </div>
+
+                    ${request.photo_url ? `
+                    <div class="mt-3">
+                        <strong>📸 Фото:</strong>
+                        <div>${request.photo_url}</div>
+                    </div>
+                    ` : ''}
+
+                    ${request.desired_deadline ? `
+                    <div class="mt-2">
+                        <strong>📅 Бажаний термін:</strong>
+                        <div>${new Date(request.desired_deadline).toLocaleDateString()}</div>
+                    </div>
+                    ` : ''}
+
+                    <div class="mt-3">
+                        <button onclick="viewRequest(${request.id})" class="btn btn-sm btn-outline-primary">Переглянути деталі</button>
+                    </div>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function getStatusColor(status) {
+        const colors = {
+            'Нова': 'primary',
+            'В обробці': 'warning',
+            'Завершено': 'success',
+            'Скасовано': 'danger',
+            'Повідомлення': 'info'
+        };
+        return colors[status] || 'secondary';
+    }
+
+    function viewRequest(requestId) {
+        const token = localStorage.getItem('access_token');
+        if (token) {
+            window.location.href = `/users/account/repair_request/${requestId}`;
+        } else {
+            alert('Будь ласка, увійдіть в систему для перегляду деталей заявки!');
+            window.location.href = '/auth/login';
+        }
+    }
+    </script>
+</head>
+<body class="bg-light">
+    <nav class="navbar navbar-expand-lg navbar-white bg-white border-bottom">
+        <div class="container">
+            <a class="navbar-brand d-flex align-items-center gap-2" href="/">
+                <div class="rounded bg-primary text-white d-flex align-items-center justify-content-center" style="width:44px;height:44px;font-weight:700;">
+                    R
+                </div>
+                <div>
+                    <div class="fw-bold">RepairHub</div>
+                    <div class="text-muted small">Онлайн-заявки на ремонт техніки</div>
+                </div>
+            </a>
+
+            <div class="d-flex align-items-center">
+                <span id="auth-status" class="me-3"></span>
+                <div id="auth-buttons">
+                    <!-- Кнопки авторизації будуть додані через JavaScript -->
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container my-4">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2>📋 Мої заявки на ремонт</h2>
+            <span id="new-request-button">
+                <!-- Кнопка нової заявки буде додана через JavaScript -->
+            </span>
+        </div>
+
+        <div id="requests-container">
+            <div class="text-center">
+                <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">Завантаження...</span>
+                </div>
+                <p class="mt-2">Завантаження...</p>
+            </div>
+        </div>
+
+        <div class="text-center mt-4">
+            <a href="/" class="btn btn-outline-secondary">← На головну</a>
+        </div>
+    </main>
+
+    <script>
+    // Додаємо інформацію про статус авторизації в навігаційну панель
+    document.addEventListener('DOMContentLoaded', function() {
+        const authStatus = document.getElementById('auth-status');
+        const authButtons = document.getElementById('auth-buttons');
+        const newRequestButton = document.getElementById('new-request-button');
+        const token = localStorage.getItem('access_token');
+
+        if (token) {
+            authStatus.textContent = 'Ви авторизовані';
+            authButtons.innerHTML = `
+                <button class="btn btn-outline-danger btn-sm" onclick="logout()">Вийти</button>
+            `;
+            newRequestButton.innerHTML = `
+                <a href="/requests/new" class="btn btn-primary">➕ Нова заявка</a>
+            `;
+        } else {
+            authStatus.textContent = 'Гість';
+            authButtons.innerHTML = `
+                <a href="/auth/login" class="btn btn-outline-primary btn-sm me-2">Увійти</a>
+                <a href="/auth/register" class="btn btn-primary btn-sm">Реєстрація</a>
+            `;
+            newRequestButton.innerHTML = `
+                <a href="/auth/login" class="btn btn-primary">➕ Нова заявка</a>
+            `;
+        }
+    });
+
+    function logout() {
+        localStorage.removeItem('access_token');
+        window.location.reload();
+    }
+    </script>
+</body>
+</html>

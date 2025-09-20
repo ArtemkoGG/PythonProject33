@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <title>RepairHub - Нова заявка</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script>
+    function handleCreateRequest(event) {
+        event.preventDefault();
+
+        const formData = new FormData(event.target);
+        const token = localStorage.getItem('access_token');
+
+        if (!token) {
+            alert('Будь ласка, увійдіть в систему!');
+            window.location.href = '/auth/login';
+            return;
+        }
+
+        fetch('/users/account/create_repair_request', {
+            method: 'POST',
+            headers: {
+                'Authorization': `Bearer ${token}`
+            },
+            body: formData
+        })
+        .then(response => {
+            if (response.ok) {
+                window.location.href = '/?message=Заявка+створена+успішно!';
+            } else {
+                alert('Помилка створення заявки');
+            }
+        })
+        .catch(error => {
+            alert('Помилка: ' + error);
+        });
+    }
+    </script>
+</head>
+<body class="bg-light">
+    <div class="container mt-5">
+        <div class="row justify-content-center">
+            <div class="col-md-8">
+                <div class="card">
+                    <div class="card-body">
+                        <h4 class="card-title text-center mb-4">📝 Нова заявка на ремонт</h4>
+
+                        <form onsubmit="handleCreateRequest(event)">
+                            <div class="mb-3">
+                                <label class="form-label">📋 Опис проблеми:</label>
+                                <textarea name="description" class="form-control" rows="4" required></textarea>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label">📸 Фото проблеми (не обов'язково):</label>
+                                <input type="file" name="photos" class="form-control" multiple accept="image/*">
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label">📅 Бажаний термін виконання:</label>
+                                <input type="datetime-local" name="desired_deadline" class="form-control">
+                            </div>
+
+                            <button type="submit" class="btn btn-primary w-100">🚀 Створити заявку</button>
+                        </form>
+
+                        <div class="text-center mt-3">
+                            <a href="/" class="btn btn-outline-secondary">← На головну</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
