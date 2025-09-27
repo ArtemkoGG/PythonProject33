@@ -3,7 +3,7 @@ from fastapi import FastAPI
 from routes import auth, users, frontend, admin_panel
 from fastapi.middleware.cors import CORSMiddleware
 
-app = FastAPI(docs_url="/")
+app = FastAPI()
 
 
 app.add_middleware(
@@ -22,4 +22,4 @@ app.include_router(frontend.router, prefix="", tags=["frontend"])
 
 
 if __name__ == "__main__":
-    uvicorn.run(f"{__name__}:app", reload=True)
+    uvicorn.run(f"{__name__}:app", reload=True, port=5043)
